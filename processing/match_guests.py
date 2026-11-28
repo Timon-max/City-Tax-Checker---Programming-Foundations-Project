@@ -44,31 +44,38 @@ def match_guests(guests, rooms):
     # Flags "ambiguous" (same surname in two rooms) and "not matched"
     matches = {}
 
-    for room_number, room in rooms.items():
-        matches[room_number] = []          # this room's guest list, still empty
+    surname_count = {}
 
-        for guest in guests:
-            if normalise_surname(guest["surname"]) == room["surname"]:
-                matches[room_number].append(guest)
+    for room in rooms.values():
+        if room["surname"] in surname_count:
+            surname_count[room["surname"]] += 1
+        else:
+            surname_count[room["surname"]] = 1  
+
+            
+
+    for room_number, room in rooms.items():
+        if surname_count[room["surname"]] > 1:
+            matches[room_number] = "ambiguous"
+        else:
+            matches[room_number] = []       # this room's guest list, still empty 
+
+            for guest in guests:
+                if normalise_surname(guest["surname"]) == room["surname"]:
+                    matches[room_number].append(guest)
 
     return matches
 
 
 if __name__ == "__main__":
     invoices = [
-        {"room": "220", "surname": "** SCHMID", "persons": "1", "city_tax": "4.20"},
-        {"room": "220", "surname": "SCHMID", "persons": "1", "city_tax": "4.20"},
-        {"room": "101", "surname": "BRUNNER", "persons": "2", "city_tax": "8.40"},
+        {"room": "214", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
+        {"room": "305", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
     ]      
     guests = [
-        {"surname": "Schmid", "first_name": "Laura"},
-        {"surname": "Schmid", "first_name": "Jonas"},
-        {"surname": "Brunner", "first_name": "Hans"},
+        {"surname": "Müller", "first_name": "Peter"},
+        {"surname": "Müller", "first_name": "Eva"},
     ]
     rooms = merge_invoices_per_room(invoices)
     print(match_guests(guests, rooms)) 
-    
-    
-    
-    print(merge_invoices_per_room(invoices))
 
