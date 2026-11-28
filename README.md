@@ -277,7 +277,7 @@ As a hotel receptionist, I want the app to link each city tax charge in List 1 t
 **Acceptance criteria**
 
 1. Before matching, List 1 rows with the same room number and surname (for example a guest invoice and a company invoice) are added up into one charge per room.
-2. Surnames in both lists are normalised before matching: upper case, spaces trimmed, a leading `** ` removed, accents removed (`Müller` = `MUELLER` = `MULLER`).
+2. Surnames in both lists are normalised before matching: upper case, spaces trimmed, a leading `** ` removed, accents removed (`Müller` = `MUELLER`).
 3. Guests are matched by surname only, because the two lists have no shared unique ID (see Known limitation).
 4. If the same surname appears in more than one room, all affected entries are flagged "ambiguous", left out of the calculation and listed for manual checking.
 5. The check does not stop at an ambiguous entry: all other guests are still matched and calculated.

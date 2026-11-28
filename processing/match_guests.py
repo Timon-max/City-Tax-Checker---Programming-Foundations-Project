@@ -42,7 +42,16 @@ def merge_invoices_per_room(invoices):
 def match_guests(guests, rooms):
     # Links the guests to the rooms by surname
     # Flags "ambiguous" (same surname in two rooms) and "not matched"
-    pass
+    matches = {}
+
+    for room_number, room in rooms.items():
+        matches[room_number] = []          # this room's guest list, still empty
+
+        for guest in guests:
+            if normalise_surname(guest["surname"]) == room["surname"]:
+                matches[room_number].append(guest)
+
+    return matches
 
 
 if __name__ == "__main__":
@@ -50,7 +59,14 @@ if __name__ == "__main__":
         {"room": "220", "surname": "** SCHMID", "persons": "1", "city_tax": "4.20"},
         {"room": "220", "surname": "SCHMID", "persons": "1", "city_tax": "4.20"},
         {"room": "101", "surname": "BRUNNER", "persons": "2", "city_tax": "8.40"},
-    ]       
+    ]      
+    guests = [
+        {"surname": "Schmid", "first_name": "Laura"},
+        {"surname": "Schmid", "first_name": "Jonas"},
+        {"surname": "Brunner", "first_name": "Hans"},
+    ]
+    rooms = merge_invoices_per_room(invoices)
+    print(match_guests(guests, rooms)) 
     
     
     
