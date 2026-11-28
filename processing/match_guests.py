@@ -2,7 +2,7 @@
 
 
 def normalise_surname(surname):
-    # Cleans a surname so both lists can be compared: "** Müller" -> "MUELLER"
+    """Clean a surname so both lists can be compared: "** Müller" -> "MUELLER"."""
     replacements = {"Ä": "AE", "Ü": "UE", "Ö": "OE", "É": "E", "È": "E", "À": "A"}
     
     surname = surname.upper()
@@ -19,9 +19,11 @@ def normalise_surname(surname):
 
 
 def merge_invoices_per_room(invoices):
-    # Adds up all invoices of the same room (guest and company invoice)
-    # Takes a list of invoices, returns one entry per room number
-    # with surname, persons and city_tax
+    """Add up all invoices of the same room (guest and company invoice).
+
+    Takes a list of invoices and returns a dictionary with one entry
+    per room number, holding surname, persons and city_tax.
+    """
     merged = {}
 
     for invoice in invoices:
@@ -40,8 +42,11 @@ def merge_invoices_per_room(invoices):
 
 
 def match_guests(guests, rooms):
-    # Links the guests to the rooms by surname
-    # Flags "ambiguous" (same surname in two rooms) and "not matched"
+    """Link the guests to the rooms by surname.
+
+    Returns a dictionary with one entry per room number: the list of its
+    guests, or "ambiguous" if the same surname is in more than one room.
+    """
     matches = {}
 
     surname_count = {}
