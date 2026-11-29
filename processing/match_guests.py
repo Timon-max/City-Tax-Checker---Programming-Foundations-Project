@@ -44,9 +44,11 @@ def merge_invoices_per_room(invoices):
 def match_guests(guests, rooms):
     """Link the guests to the rooms by surname.
 
-    Returns a dictionary with one entry per room number: the list of its
-    guests, or "ambiguous" if the same surname is in more than one room.
+    Returns two things: a dictionary with one entry per room number (the
+    list of its guests, or "ambiguous" if the same surname is in more than
+    one room), and a list of guests whose surname is in no room.
     """
+    
     matches = {}
 
     surname_count = {}
@@ -69,18 +71,32 @@ def match_guests(guests, rooms):
                 if normalise_surname(guest["surname"]) == room["surname"]:
                     matches[room_number].append(guest)
 
-    return matches
+    unmatched = []
+
+    for guest in guests:
+        if normalise_surname(guest["surname"]) not in surname_count:
+            unmatched.append(guest)
+
+            
+
+    return matches, unmatched
 
 
 if __name__ == "__main__":
     invoices = [
         {"room": "214", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
         {"room": "305", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
+        {"room": "101", "surname": "BRUNNER", "persons": "1", "city_tax": "4.20"},
     ]      
     guests = [
         {"surname": "Müller", "first_name": "Peter"},
         {"surname": "Müller", "first_name": "Eva"},
+        {"surname": "Brunner", "first_name": "Hans"},
+        {"surname": "Weber", "first_name": "Anna"},
     ]
     rooms = merge_invoices_per_room(invoices)
-    print(match_guests(guests, rooms)) 
+    
+    matches, unmatched = match_guests(guests, rooms)
+    print(matches)
+    print(unmatched)
 
