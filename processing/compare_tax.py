@@ -55,6 +55,13 @@ def compare_all_rooms(rooms, guests):
             result["room"] = room_number
             results.append(result)
 
+    for guest in unmatched:
+        results.append({
+            "room": "-",
+            "surname": guest["surname"],
+            "status": "no city tax"
+        })
+
     return results
 
 
