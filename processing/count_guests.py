@@ -22,6 +22,9 @@ def count_taxable_persons(guest):
     """
     nights = count_nights(guest["arrival"], guest["departure"])
 
+    if nights <= 0:
+        raise ValueError("departure must be after arrival")
+
     persons = float(guest["stay_amount"]) / nights / CITY_TAX_RATE
 
     return round(persons)

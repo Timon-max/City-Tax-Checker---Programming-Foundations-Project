@@ -51,9 +51,16 @@ def compare_all_rooms(rooms, guests):
                 "status": "not registered"
             })    
         else:
-            result = compare_room(rooms[room_number], matched)
-            result["room"] = room_number
-            results.append(result)
+            try:
+                result = compare_room(rooms[room_number], matched)
+                result["room"] = room_number
+                results.append(result)
+            except ValueError:
+                results.append({
+                    "room": room_number,
+                    "surname": rooms[room_number]["surname"],
+                    "status": "invalid data"
+                })
 
     for guest in unmatched:
         results.append({
@@ -73,9 +80,11 @@ if __name__ == "__main__":
         {"room": "214", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
         {"room": "305", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
         {"room": "410", "surname": "HUBER", "persons": "1", "city_tax": "4.20"},
+        {"room": "502", "surname": "KELLER", "persons": "1", "city_tax": "4.20"},
     ]
     guests = [
         {"surname": "Brunner", "arrival": "08.10.2026", "departure": "09.10.2026", "stay_amount": "8.40"},
+        {"surname": "Keller", "arrival": "08.10.2026", "departure": "08.10.2026", "stay_amount": "4.20"},
         {"surname": "Müller", "arrival": "08.10.2026", "departure": "09.10.2026", "stay_amount": "4.20"},
         {"surname": "Weber", "arrival": "08.10.2026", "departure": "09.10.2026", "stay_amount": "4.20"},
         {"surname": "Huber", "arrival": "08.10.2026", "departure": "09.10.2026", "stay_amount": "4.20"},
