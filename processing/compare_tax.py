@@ -51,4 +51,33 @@ def compare_all_rooms(rooms, guests):
                 "status": "not registered"
             })    
         else:
-            pass
+            result = compare_room(rooms[room_number], matched)
+            result["room"] = room_number
+            results.append(result)
+
+    return results
+
+
+if __name__ == "__main__":
+    from processing.match_guests import merge_invoices_per_room
+
+    invoices = [
+        {"room": "101", "surname": "BRUNNER", "persons": "1", "city_tax": "4.20"},
+        {"room": "214", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
+        {"room": "305", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
+        {"room": "410", "surname": "HUBER", "persons": "1", "city_tax": "4.20"},
+    ]
+    guests = [
+        {"surname": "Brunner", "arrival": "08.10.2026", "departure": "09.10.2026", "stay_amount": "8.40"},
+        {"surname": "Müller", "arrival": "08.10.2026", "departure": "09.10.2026", "stay_amount": "4.20"},
+        {"surname": "Weber", "arrival": "08.10.2026", "departure": "09.10.2026", "stay_amount": "4.20"},
+        {"surname": "Huber", "arrival": "08.10.2026", "departure": "09.10.2026", "stay_amount": "4.20"},
+    ]
+
+    rooms = merge_invoices_per_room(invoices)
+
+    for line in compare_all_rooms(rooms, guests):
+        print("Room", line["room"], line["surname"], "->", line["status"])
+                           
+
+            
