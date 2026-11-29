@@ -121,12 +121,15 @@ All names and numbers above are fictional.
 
 | Rule | Definition |
 |---|---|
-| **Unit of comparison** | One room on one night. The app compares **daily charges**, not whole stays. |
-| **Night** | A guest stays on night `D` if `arrival ≤ D < departure`. The departure day is not a night. |
-| **Charged** | Sum of `persons` and `amount` of all `CITY_TAX` rows in List 1 with the same room and `date = D`. |
-| **Correct** | Number of taxable guests in List 2 matched to that room by surname (User Story 4) who stay on night `D`, × 4.20 CHF. |
-| **Taxable** | Guest is 12 or older on the arrival date. |
+| **Unit of comparison** | One room on one night. |
+| **Charged** | `city_tax` of all invoices of the room, added up (for example guest invoice and company invoice). |
+| **Nights** | Departure date minus arrival date. |
+| **Taxable persons** | Per Meldeschein: city tax of the whole stay ÷ nights ÷ 4.20, rounded to a whole number. Children under 12 are already left out of the Meldeschein amount. |
+| **Correct** | Taxable persons of all Meldescheine matched to the room × 4.20 CHF. |
+| **Difference** | Correct minus charged. Positive: too little was charged. Negative: too much. |
 | **Rate** | 4.20 CHF per taxable person per night *(assumption, rate to confirm)*. |
+
+The processing assumes that it receives the invoices of one night and only the guests who stay that night (User Story 3).
 
 ## 🎓 Course requirements
 
@@ -168,7 +171,7 @@ City-Tax-Checker/
 ├── processing/              # Timon (US-4 to US-6)
 │   ├── __init__.py
 │   ├── match_guests.py      # US-4 clean surnames, one charge per room, match by surname
-│   ├── count_guests.py      # US-5 city tax per night, taxable persons
+│   ├── count_guests.py      # US-5 nights and taxable persons
 │   └── compare_tax.py       # US-6 charged vs correct per room
 ├── output/                  # Noah (US-7 to US-9)
 │   ├── __init__.py
@@ -190,7 +193,9 @@ The packages pass the data to each other as **lists of dictionaries** (one dicti
 | Flag | all | `file`, `line`, `surname`, `reason` |
 | Result per room | `processing` | `room`, `surname`, `charged_persons`, `correct_persons`, `charged_amount`, `correct_amount`, `difference`, `status` |
 
-`status` is one of `ok`, `difference`, `ambiguous`, `not registered`, `no city tax`.
+`status` is one of `ok`, `difference`, `ambiguous`, `not registered`, `no city tax`, `invalid data`.
+
+Only `ok` and `difference` rows have all keys. All other rows have `room`, `surname` and `status`. For `no city tax` the room is `-`.
 
 ## 🔒 Data
 
@@ -281,46 +286,63 @@ As a hotel receptionist, I want the app to link each city tax charge in List 1 t
 3. Guests are matched by surname only, because the two lists have no shared unique ID (see Known limitation).
 4. If the same surname appears in more than one room, all affected entries are flagged "ambiguous", left out of the calculation and listed for manual checking.
 5. The check does not stop at an ambiguous entry: all other guests are still matched and calculated.
-6. A guest found in only one list is reported as "not matched" (charged but not registered, or registered but not charged), not skipped.
+6. A guest found in only one list is reported, not skipped: `not registered` (charged but no Meldeschein) or `no city tax` (Meldeschein but no charge).
 
 **Example:** Given room 220 with the two List 1 rows `** SCHMID` (1 person, 4.20) and `SCHMID` (1 person, 4.20) on 08.10.2026, and the Meldeschein guests `Schmid Laura` and `Schmid Jonas`, when the lists are matched, then both rows are added up into one charge for room 220 (2 persons, 8.40) and linked to both guests.
 
-**Edge case:** Given `MÜLLER` in rooms 214 and 305 of List 1 and the Meldeschein guests `Müller Peter` and `Müller Eva`, when the lists are matched, then the app flags `ambiguous: MÜLLER (rooms 214, 305), check manually` and continues with all other guests.
+**Edge case:** Given `MÜLLER` in rooms 214 and 305 of List 1 and the Meldeschein guests `Müller Peter` and `Müller Eva`, when the lists are matched, then rooms 214 and 305 both get the status `ambiguous` and the app continues with all other guests.
 
 #### User Story 5: Count taxable guests
 
-As a hotel receptionist, I want the app to work out how many guests are taxable, using date of birth and the 12-or-older rule, so that I no longer have to check children's ages by hand.
+As a hotel receptionist, I want the app to work out how many guests are taxable from the Meldeschein amount, so that I no longer have to check children's ages by hand.
 
 **Acceptance criteria**
 
-1. A guest's age is calculated on the arrival date.
-2. A guest aged 12 or older is taxable, under 12 is exempt.
-3. The app counts the taxable guests per room and per night: the guests matched to that room (User Story 4) who stay that night.
-4. A missing or invalid date of birth is flagged, and the guest is counted as taxable until checked.
+1. The number of nights is the departure date minus the arrival date.
+2. Taxable persons = city tax of the whole stay ÷ nights ÷ 4.20, rounded to a whole number.
+3. The app adds up the taxable persons of all Meldescheine matched to a room (User Story 4).
+4. If a Meldeschein has 0 or fewer nights, an invalid date or an invalid amount, its room gets the status `invalid data` and the check continues with all other rooms.
 
-**Example:** Given room 101 (Brunner) with 4 guests aged 40, 38, 13 and 9 on the arrival date 08.10.2026, when taxable guests are counted for the night of 08.10.2026, then the result is 3.
+**Example:** Given a Meldeschein with arrival 08.10.2026, departure 11.10.2026 and 25.20 CHF for the stay, when taxable persons are counted, then the result is 2.
 
-**Edge case:** Given a guest who turns 12 during the stay, then the guest is still exempt for the whole stay, because age is taken on the arrival date.
+**Edge case:** Given a Meldeschein where arrival and departure are both 08.10.2026, then the room is reported as `invalid data` and the app does not stop.
 
-#### User Story 6: Compare charged and correct city tax per night
+#### User Story 6: Compare charged and correct city tax per room
 
-As a hotel receptionist, I want the app to compare, for every room and every night of the selected period, what List 1 charged with the correct amount, so that guests are charged city tax for the right number of people.
+As a hotel receptionist, I want the app to compare, for every room, what was charged with the correct amount, so that guests are charged city tax for the right number of people.
 
 **Acceptance criteria**
 
-1. The comparison is done per room and per night (daily charges), following the [calculation rules](#-calculation-rules). Whole stays are not compared.
-2. Charged = sum of `persons` and `amount` of the List 1 `CITY_TAX` rows of that room and night, after adding up split invoices (User Story 4).
-3. Correct = taxable guests matched to that room staying that night × 4.20 CHF *(assumption, rate to confirm)*.
-4. Difference = correct amount − charged amount. A positive difference means too little was charged, a negative one means too much.
-5. When the lists disagree, the Meldeschein counts as correct, and the row is marked so the user sees it in the report.
-6. If the charged amount does not equal charged persons × 4.20, the row is flagged "amount does not match persons".
-7. For every room and night with a difference, the app produces: date, room, surname, persons charged, correct persons, amount charged, correct amount, difference. Rooms and nights without a difference are not listed as differences.
-8. Rooms flagged "ambiguous" or "not matched" (User Story 4) are not compared, they are only listed for manual checking.
-9. Amounts are rounded to 2 decimals.
+1. The comparison is done per room, following the [calculation rules](#-calculation-rules).
+2. Correct amount = taxable persons × 4.20 CHF *(assumption, rate to confirm)*. Difference = correct amount minus charged amount, rounded to 2 decimals.
+3. A room with difference 0 gets the status `ok`, otherwise `difference`.
+4. For every compared room the app returns room, surname, persons charged, correct persons, amount charged, correct amount, difference and status.
+5. Rooms that cannot be compared are listed with a status for manual checking: `ambiguous`, `not registered` or `invalid data`.
+6. Meldescheine whose surname is in no room are listed with the status `no city tax`.
 
-**Example:** Given room 101 (Brunner) charged for 2 persons (8.40) on 08.10.2026 and 3 taxable guests staying that night, when the amounts are compared, then the app produces `08.10.2026, 101, BRUNNER, 2 → 3, charged 8.40, correct 12.60, difference +4.20`.
+**Example:** Given room 101 (Brunner) charged for 1 person (4.20) and a Meldeschein for 2 taxable persons, when the room is compared, then the result is: correct persons 2, correct amount 8.40, difference 4.20, status `difference`.
 
-**Edge case:** Given room 220 (Schmid) charged by two invoices of 1 person each (4.20 + 4.20) on 08.10.2026 and 2 adult guests, then the charges are added up to 2 persons and 8.40, and the room does not appear in the list of differences.
+**Edge case:** Given room 220 (Schmid) charged by two invoices of 1 person each (4.20 + 4.20) and a Meldeschein for 2 persons, then the charges are added up to 8.40 and the status is `ok`.
+
+#### 🧪 Test cases (processing)
+
+Run from the project folder with fake data:
+
+```bash
+python3 -m processing.compare_tax
+```
+
+| # | Type | Given | When | Then | Result |
+|---|---|---|---|---|---|
+| 1 | Representative | Room 101 charged 4.20, Meldeschein for 2 persons | comparison runs | `difference` (+4.20) | passed |
+| 2 | Representative | Room 410 charged 4.20, Meldeschein for 1 person | comparison runs | `ok` | passed |
+| 3 | Edge | Room 220 with a guest and a company invoice (4.20 + 4.20), Meldeschein for 2 persons | comparison runs | `ok` | passed |
+| 4 | Edge | Surname MÜLLER in rooms 214 and 305 | comparison runs | both rooms `ambiguous` | passed |
+| 5 | Edge | Room 603 charged, no Meldeschein with that surname | comparison runs | `not registered` | passed |
+| 6 | Edge | Meldeschein for Weber, no invoice with that surname | comparison runs | `no city tax` | passed |
+| 7 | Invalid | Room 502, arrival and departure on the same day | comparison runs | `invalid data`, all other rooms still listed | passed |
+
+Last run: 29.11.2026.
 
 ---
 
