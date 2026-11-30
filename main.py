@@ -2,6 +2,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from input_data.load_files import load_both_lists
+from input_data.select_night import ask_check_night, keep_guests_staying
+
 INPUT_DIR = Path("input_files")
 OUTPUT_DIR = Path("output_files")
 
@@ -43,5 +46,14 @@ def main():
         print(f"{excel_file} -> {csv_file}")
 
 
+def run_check():
+    """Run the city tax check from loading the lists to the results."""
+    bsct, morphe = load_both_lists()
+    night = ask_check_night()
+    staying = keep_guests_staying(bsct, night)
+
+    print(len(staying), "guests staying")
+
+
 if __name__ == "__main__":
-    main()
+    run_check()
