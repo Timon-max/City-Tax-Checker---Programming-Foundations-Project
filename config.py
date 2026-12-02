@@ -2,6 +2,7 @@
 
 CITY_TAX_RATE = 4.20  # CHF per taxable person per night (rate to confirm)
 
+DATA_FOLDER = "data"
 INPUT_FOLDER = "data/input"
 CSV_FOLDER = "data/csv"
 REPORTS_FOLDER = "reports"

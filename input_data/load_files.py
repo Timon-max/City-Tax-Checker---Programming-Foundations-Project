@@ -1,17 +1,52 @@
 # US-1: Load the two lists
 import csv
 from pathlib import Path
-from config import BSCT_COLUMNS, MORPHE_COLUMNS
+from config import BSCT_COLUMNS, DATA_FOLDER, MORPHE_COLUMNS
+
+
+def find_csv_files(folder):
+    """Return every .csv file in folder and its subfolders, sorted by path."""
+    folder = Path(folder)
+    if not folder.is_dir():
+        return []
+
+    csv_files = []
+    # rglob("*") also looks inside the subfolders (data/csv, data/input, ...)
+    for path in folder.rglob("*"):
+        if path.is_file() and path.suffix.lower() == ".csv":
+            csv_files.append(path)
+
+    return sorted(csv_files)
 
 
 def ask_file_path(list_name):
-    """Ask for a file path until it points to an existing .csv file.
+    """Ask for a file until it points to an existing .csv file.
 
-    list_name is only used in the question (for example "BSCT").
-    Returns the path as a Path object.
+    The .csv files of the data folder are listed with a number, the user
+    can type that number or any path. list_name is only used in the
+    question (for example "BSCT"). Returns the path as a Path object.
     """
+    csv_files = find_csv_files(DATA_FOLDER)
+
+    if csv_files:
+        print(f"\nCSV files in {DATA_FOLDER}/:")
+        for number, path in enumerate(csv_files, start=1):
+            print(f"  {number}) {path}")
+        question = f"{list_name} file (number or path): "
+    else:
+        question = f"Path to the {list_name} file : "
+
     while True:
-        text = input(f"Path to the {list_name} file : ").strip()
+        text = input(question).strip()
+
+        # A number picks a file from the list
+        if text.isdigit() and csv_files:
+            number = int(text)
+            if 1 <= number <= len(csv_files):
+                return csv_files[number - 1]
+            print(f"{text}: please enter a number from 1 to {len(csv_files)} or a path")
+            continue
+
         path = Path(text)
 
         # lower() so that BSCT.CSV is accepted as well
