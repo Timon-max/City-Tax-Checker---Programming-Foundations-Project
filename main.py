@@ -59,7 +59,7 @@ def run_check():
     valid_guests, guest_flags = validate_guests(bsct)
     valid_invoices, invoice_flags = validate_invoices(morphe)
 
-    night = ask_check_night()
+    night = ask_check_night(valid_guests)
     staying = keep_guests_staying(valid_guests, night)
 
     guests = rename_columns(staying, BSCT_NEW_NAMES)
