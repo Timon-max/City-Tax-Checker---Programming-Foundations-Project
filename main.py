@@ -2,9 +2,15 @@ from pathlib import Path
 
 import pandas as pd
 
+from config import BSCT_NEW_NAMES, MORPHE_NEW_NAMES
 from input_data.load_files import load_both_lists
 from input_data.select_night import ask_check_night, keep_guests_staying
 from input_data.validate_data import validate_guests, validate_invoices
+from output.save_report import save_report
+from output.show_report import show_report
+from processing.compare_tax import compare_all_rooms
+from processing.match_guests import merge_invoices_per_room
+from processing.rename_columns import rename_columns
 
 INPUT_DIR = Path("input_files")
 OUTPUT_DIR = Path("output_files")
@@ -56,7 +62,15 @@ def run_check():
     night = ask_check_night()
     staying = keep_guests_staying(valid_guests, night)
 
-    print(len(staying), "guests staying")
+    guests = rename_columns(staying, BSCT_NEW_NAMES)
+    invoices = rename_columns(valid_invoices, MORPHE_NEW_NAMES)
+
+    rooms = merge_invoices_per_room(invoices)
+    results = compare_all_rooms(rooms, guests)
+
+    # One night is checked, so the report gets the results of this night only
+    differences = show_report({night: results}, guest_flags + invoice_flags)
+    save_report(differences, night)
 
 
 if __name__ == "__main__":
