@@ -4,6 +4,7 @@ from config import CITY_TAX_RATE
 from processing.count_guests import count_taxable_persons
 from processing.match_guests import match_guests
 
+
 def compare_room(room, guests_of_room):
     """Compare the charged city tax of one room with the correct amount."""
     correct_persons = 0
@@ -13,13 +14,13 @@ def compare_room(room, guests_of_room):
 
     correct_amount = correct_persons * CITY_TAX_RATE
 
+    # round() so that 3 * 4.20 - 12.60 is exactly 0 and not 0.0000000000000018
     difference = round(correct_amount - room["city_tax"], 2)
 
     if difference == 0:
         status = "ok"
     else:
         status = "difference"
-
 
     return {
         "surname": room["surname"],
@@ -49,7 +50,7 @@ def compare_all_rooms(rooms, guests):
                 "room": room_number,
                 "surname": rooms[room_number]["surname"],
                 "status": "not registered"
-            })    
+            })
         else:
             try:
                 result = compare_room(rooms[room_number], matched)
@@ -62,6 +63,7 @@ def compare_all_rooms(rooms, guests):
                     "status": "invalid data"
                 })
 
+    # Guest on a Meldeschein but in no Morphe room: no city tax was charged
     for guest in unmatched:
         results.append({
             "room": "-",

@@ -13,17 +13,11 @@ def normalise_surname(surname):
     surname = surname.replace("**", "")
     surname = surname.strip()
 
-
     return surname
 
 
-
 def merge_invoices_per_room(invoices):
-    """Add up all invoices of the same room (guest and company invoice).
-
-    Takes a list of invoices and returns a dictionary with one entry
-    per room number, holding surname, persons and city_tax.
-    """
+    """Add up all invoices of the same room (guest and company invoice)."""
     merged = {}
 
     for invoice in invoices:
@@ -37,36 +31,26 @@ def merge_invoices_per_room(invoices):
                 "city_tax": float(invoice["city_tax"]),
             }
 
-    return merged    
-
+    return merged
 
 
 def match_guests(guests, rooms):
-    """Link the guests to the rooms by surname.
-
-    Returns two things: a dictionary with one entry per room number (the
-    list of its guests, or "ambiguous" if the same surname is in more than
-    one room), and a list of guests whose surname is in no room.
-    """
-    
+    """Link guests to rooms by surname, return (matches, unmatched guests)."""
     matches = {}
-
     surname_count = {}
 
     for room in rooms.values():
         if room["surname"] in surname_count:
             surname_count[room["surname"]] += 1
         else:
-            surname_count[room["surname"]] = 1  
-
-            
+            surname_count[room["surname"]] = 1
 
     for room_number, room in rooms.items():
+        # Same surname in two rooms: we cannot tell which guest belongs where
         if surname_count[room["surname"]] > 1:
             matches[room_number] = "ambiguous"
         else:
-            matches[room_number] = []       # this room's guest list, still empty 
-
+            matches[room_number] = []
             for guest in guests:
                 if normalise_surname(guest["surname"]) == room["surname"]:
                     matches[room_number].append(guest)
@@ -76,8 +60,6 @@ def match_guests(guests, rooms):
     for guest in guests:
         if normalise_surname(guest["surname"]) not in surname_count:
             unmatched.append(guest)
-
-            
 
     return matches, unmatched
 

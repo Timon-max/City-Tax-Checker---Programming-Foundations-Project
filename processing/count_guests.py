@@ -16,17 +16,16 @@ def count_nights(arrival, departure):
 
 
 def count_taxable_persons(guest):
-    """Return how many persons pay city tax for one Meldeschein.
-
-    Formula: city tax of the whole stay / nights / city tax rate.
-    """
+    """Return the persons paying city tax: stay amount / nights / rate."""
     nights = count_nights(guest["arrival"], guest["departure"])
 
+    # compare_all_rooms catches this and marks the room as "invalid data"
     if nights <= 0:
         raise ValueError("departure must be after arrival")
 
     persons = float(guest["stay_amount"]) / nights / CITY_TAX_RATE
 
+    # round() because floats are not exact: 29.40 / 4.20 gives 6.999999999999999
     return round(persons)
 
 
