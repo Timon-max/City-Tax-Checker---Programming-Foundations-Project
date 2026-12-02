@@ -4,6 +4,15 @@ from output.check_statistics import format_chf, format_difference
 
 DIFFERENCE_COLUMNS = ["Date", "Room", "Surname", "Persons Charged", "Correct Persons",
                       "Amount Charged", "Correct Amount", "Difference"]
+MANUAL_CHECK_COLUMNS = ["Date", "Room", "Surname", "Reason"]
+
+# Reason shown in "Needs manual check" for the statuses that cannot be compared
+# (ambiguous gets its own reason with the room numbers, see ambiguous_reason)
+MANUAL_CHECK_REASONS = {
+    "not registered": "invoice but no registration (not matched)",
+    "no city tax": "registered but no invoice (not matched)",
+    "invalid data": "invalid data in the Meldeschein",
+}
 
 
 def room_sort_key(room):
@@ -75,8 +84,65 @@ def print_differences(differences):
     print_table(DIFFERENCE_COLUMNS, rows)
 
 
+def ambiguous_reason(result, results):
+    """Name all rooms with the same surname: "ambiguous: surname in rooms 214, 305"."""
+    rooms = []
+    for other in results:
+        if other["status"] == "ambiguous" and other["surname"] == result["surname"]:
+            rooms.append(other["room"])
+
+    rooms.sort(key=room_sort_key)
+    return f"ambiguous: surname in rooms {', '.join(rooms)}"
+
+
+def collect_manual_check(results_per_night, flags):
+    """Return every room, guest and record that must be checked by hand.
+
+    Rooms come from processing (ambiguous, not matched, invalid data),
+    records come from the data validation (flags).
+    """
+    manual_check = []
+
+    for night in sorted(results_per_night):
+        results = results_per_night[night]
+        for result in results:
+            if result["status"] == "ambiguous":
+                reason = ambiguous_reason(result, results)
+            elif result["status"] in MANUAL_CHECK_REASONS:
+                reason = MANUAL_CHECK_REASONS[result["status"]]
+            else:
+                continue
+            manual_check.append({
+                "date": f"{night:%d.%m.%Y}",
+                "room": result["room"],
+                "surname": result["surname"],
+                "reason": reason,
+            })
+
+    # Unclear records have no date and no room, only a file and a line
+    for flag in flags:
+        manual_check.append({
+            "date": "-",
+            "room": "-",
+            "surname": flag["surname"],
+            "reason": f"{flag['file']} line {flag['line']}: {flag['reason']}",
+        })
+
+    return manual_check
+
+
 def print_manual_check(manual_check):
-    pass
+    """Print everything that needs a manual check, or a message if there is none."""
+    print("\nNEEDS MANUAL CHECK")
+
+    if not manual_check:
+        print("Nothing to check manually")
+        return
+
+    rows = []
+    for entry in manual_check:
+        rows.append([entry["date"], entry["room"], entry["surname"], entry["reason"]])
+    print_table(MANUAL_CHECK_COLUMNS, rows)
 
 
 if __name__ == "__main__":
@@ -90,5 +156,18 @@ if __name__ == "__main__":
         {"room": "9", "surname": "FREI", "charged_persons": 2, "correct_persons": 1,
          "charged_amount": 8.40, "correct_amount": 4.20, "difference": -4.20, "status": "difference"},
     ]
-    print_differences(collect_differences({date(2026, 10, 8): results}))
+    results += [
+        {"room": "214", "surname": "MUELLER", "status": "ambiguous"},
+        {"room": "305", "surname": "MUELLER", "status": "ambiguous"},
+        {"room": "-", "surname": "Weber", "status": "no city tax"},
+    ]
+    flags = [
+        {"file": "BSCT", "line": 11, "surname": "Rossi", "reason": "date of birth missing"},
+    ]
+    results_per_night = {date(2026, 10, 8): results}
+    print_differences(collect_differences(results_per_night))
+    print_manual_check(collect_manual_check(results_per_night, flags))
+
+    # Edge case US-8: nothing found
     print_differences([])
+    print_manual_check([])
