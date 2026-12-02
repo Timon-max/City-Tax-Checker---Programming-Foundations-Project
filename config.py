@@ -10,3 +10,17 @@ REPORTS_FOLDER = "reports"
 # Columns that must exist in the exported files
 BSCT_COLUMNS = ["Name", "Anreise", "Abreise", "Betrag"]
 MORPHE_COLUMNS = ["Room:", "Nbp", "Name", "CITY TAX"]
+
+# Column name in the file -> name used in processing
+BSCT_NEW_NAMES = {
+    "Name": "surname",
+    "Anreise": "arrival",
+    "Abreise": "departure",
+    "Betrag": "stay_amount",
+}
+MORPHE_NEW_NAMES = {
+    "Room:": "room",
+    "Nbp": "persons",
+    "Name": "surname",
+    "CITY TAX": "city_tax",
+}
