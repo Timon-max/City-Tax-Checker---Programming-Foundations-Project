@@ -7,6 +7,17 @@ MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
                "August", "September", "October", "November", "December"]
 
 
+def format_chf(amount):
+    """Amount in CHF with exactly 2 decimals: 4.2 -> "4.20"."""
+    return f"{amount:.2f}"
+
+
+def format_difference(amount):
+    """Difference with a sign: 4.2 -> "+4.20", -4.2 -> "-4.20"."""
+    # 0.0 can become -0.0 after a subtraction, adding 0 turns it back into 0.0
+    return f"{amount + 0:+.2f}"
+
+
 def count_statuses(results):
     """Count how many rooms have each status (ok, difference, ambiguous, ...)."""
     counts = {
@@ -160,6 +171,58 @@ def totals_per_month(results_per_night):
     return lines
 
 
+def print_totals_table(title, lines):
+    """Print one table of totals (per day, per week or per month)."""
+    print(f"\n{title}")
+    print(f"{'':<34}{'Charged':>10}{'Correct':>10}{'Difference':>12}")
+    for label, totals in lines:
+        print(f"{label:<34}{format_chf(totals['charged']):>10}"
+              f"{format_chf(totals['correct']):>10}"
+              f"{format_difference(totals['difference']):>12}")
+
+
+def print_statistics(results_per_night, flags):
+    """Print the statistics section of the report (US-7)."""
+    all_results = []
+    for results in results_per_night.values():
+        all_results += results
+
+    statistics = calculate_statistics(all_results, flags)
+
+    print("\nSTATISTICS")
+    print(f"Rooms checked: {statistics['checked']}, "
+          f"correct: {statistics['ok']}, "
+          f"with difference: {statistics['with_difference']}, "
+          f"ambiguous: {statistics['ambiguous']}, "
+          f"guests not matched: {statistics['not_matched']}")
+
+    if statistics["invalid_data"] > 0:
+        print(f"Rooms with invalid data: {statistics['invalid_data']}")
+
+    # "Unclear data: 1 (missing date of birth: 1)"
+    groups = []
+    for reason, count in statistics["unclear_groups"].items():
+        groups.append(f"{reason}: {count}")
+    if groups:
+        print(f"Unclear data: {statistics['unclear']} ({', '.join(groups)})")
+    else:
+        print("Unclear data: 0")
+
+    print(f"Charged: {format_chf(statistics['charged'])}, "
+          f"Correct: {format_chf(statistics['correct'])}, "
+          f"Difference: {format_difference(statistics['difference'])}")
+    print(f"Rooms with a difference: {statistics['difference_share']:.1f} %")
+
+    print_totals_table("Per day", [
+        (f"{night:%d.%m.%Y}", totals) for night, totals in totals_per_day(results_per_night)
+    ])
+
+    # Weeks and months only make sense for a period of more than one day
+    if len(results_per_night) > 1:
+        print_totals_table("Per week", totals_per_week(results_per_night))
+        print_totals_table("Per month", totals_per_month(results_per_night))
+
+
 if __name__ == "__main__":
     results = [
         {"room": "101", "surname": "BRUNNER", "charged_persons": 2, "correct_persons": 3,
@@ -175,13 +238,12 @@ if __name__ == "__main__":
     flags = [
         {"file": "BSCT", "line": 11, "surname": "Rossi", "reason": "date of birth missing"},
     ]
-    print(calculate_statistics(results, flags))
+
+    # Example US-7: check of the night 08.10.2026
+    print_statistics({date(2026, 10, 8): results}, flags)
 
     # Edge case US-7: period 28.09.2026 to 04.10.2026, one full week, two partial months
     results_per_night = {}
     for day in range(7):
         results_per_night[date(2026, 9, 28) + timedelta(days=day)] = results
-    for label, totals in totals_per_week(results_per_night):
-        print(label, totals)
-    for label, totals in totals_per_month(results_per_night):
-        print(label, totals)
+    print_statistics(results_per_night, [])
