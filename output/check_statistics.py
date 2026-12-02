@@ -18,6 +18,48 @@ def count_statuses(results):
     return counts
 
 
+def add_up_amounts(results):
+    """Add up charged, correct and difference of the compared rooms only."""
+    charged = 0
+    correct = 0
+    difference = 0
+
+    for result in results:
+        # Ambiguous and not matched rooms have no amounts: manual check first
+        if result["status"] in ("ok", "difference"):
+            charged += result["charged_amount"]
+            correct += result["correct_amount"]
+            # Sum of the listed differences, so the total always matches the table
+            difference += result["difference"]
+
+    # round() because 4.20 + 8.40 gives 12.600000000000001
+    return {
+        "charged": round(charged, 2),
+        "correct": round(correct, 2),
+        "difference": round(difference, 2),
+    }
+
+
+def group_flags(flags):
+    """Count the unclear records per reason, for example {"invalid row": 2}."""
+    groups = {}
+
+    for flag in flags:
+        if "date of birth" in flag["reason"]:
+            group = "missing date of birth"
+        elif "does not match" in flag["reason"]:
+            group = "amount does not match persons"
+        else:
+            group = "invalid row"
+
+        if group in groups:
+            groups[group] += 1
+        else:
+            groups[group] = 1
+
+    return groups
+
+
 def calculate_statistics(results, flags):
     """Return the numbers of the check as a dictionary."""
     counts = count_statuses(results)
@@ -25,22 +67,36 @@ def calculate_statistics(results, flags):
     # Only rooms with status ok or difference could really be compared
     checked = counts["ok"] + counts["difference"]
 
-    return {
+    # No room compared: 0 % instead of a division by zero
+    if checked > 0:
+        share = counts["difference"] / checked * 100
+    else:
+        share = 0
+
+    statistics = {
         "checked": checked,
-        "correct": counts["ok"],
+        "ok": counts["ok"],
         "with_difference": counts["difference"],
         "ambiguous": counts["ambiguous"],
         "not_matched": counts["not registered"] + counts["no city tax"],
         "invalid_data": counts["invalid data"],
         "unclear": len(flags),
+        "unclear_groups": group_flags(flags),
+        "difference_share": round(share, 1),
     }
+    statistics.update(add_up_amounts(results))
+
+    return statistics
 
 
 if __name__ == "__main__":
     results = [
-        {"room": "101", "surname": "BRUNNER", "status": "difference"},
-        {"room": "220", "surname": "SCHMID", "status": "ok"},
-        {"room": "118", "surname": "ROSSI", "status": "ok"},
+        {"room": "101", "surname": "BRUNNER", "charged_persons": 2, "correct_persons": 3,
+         "charged_amount": 8.40, "correct_amount": 12.60, "difference": 4.20, "status": "difference"},
+        {"room": "220", "surname": "SCHMID", "charged_persons": 2, "correct_persons": 2,
+         "charged_amount": 8.40, "correct_amount": 8.40, "difference": 0.0, "status": "ok"},
+        {"room": "118", "surname": "ROSSI", "charged_persons": 1, "correct_persons": 1,
+         "charged_amount": 4.20, "correct_amount": 4.20, "difference": 0.0, "status": "ok"},
         {"room": "214", "surname": "MUELLER", "status": "ambiguous"},
         {"room": "305", "surname": "MUELLER", "status": "ambiguous"},
         {"room": "-", "surname": "Weber", "status": "no city tax"},
