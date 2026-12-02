@@ -4,6 +4,7 @@ import pandas as pd
 
 from input_data.load_files import load_both_lists
 from input_data.select_night import ask_check_night, keep_guests_staying
+from input_data.validate_data import validate_guests, validate_invoices
 
 INPUT_DIR = Path("input_files")
 OUTPUT_DIR = Path("output_files")
@@ -49,8 +50,11 @@ def main():
 def run_check():
     """Run the city tax check from loading the lists to the results."""
     bsct, morphe = load_both_lists()
+    valid_guests, guest_flags = validate_guests(bsct)
+    valid_invoices, invoice_flags = validate_invoices(morphe)
+
     night = ask_check_night()
-    staying = keep_guests_staying(bsct, night)
+    staying = keep_guests_staying(valid_guests, night)
 
     print(len(staying), "guests staying")
 
