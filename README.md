@@ -38,13 +38,13 @@ A family books for 2 adults and 2 children, 2 nights. On arrival one child turns
 
 | Step | Description |
 |---|---|
-| 📥 **Input** | The two exported lists as CSV files (charges and registrations) and the date or period to check. |
+| 📥 **Input** | The two exported lists (Morphe charges and BSCT registrations) as CSV files and the night to check. |
 | 🔄 **Processing** | Match guests by surname, count taxable persons per night, compare charged and correct city tax per room and night. |
 | 📤 **Output** | A list of differences and the values to correct, statistics about the check, saved as a file. |
 
 ## 📄 Input files
 
-Both lists are exported from the PMS as **CSV** files. PDF, Excel and image files are not supported.
+The two lists are exported as Excel files (`MORPHE.xlsx`, `BSCT.xlsx`) and converted to **CSV** before loading. The loading reads CSV files only. PDF and image files are not supported.
 
 ### General format
 
@@ -54,68 +54,64 @@ Both lists are exported from the PMS as **CSV** files. PDF, Excel and image file
 | Separator | Semicolon `;` (names and company names can contain commas) |
 | Header row | Required, first line, column names exactly as below (order does not matter) |
 | Date format | `DD.MM.YYYY`, for example `08.10.2026` |
-| Amounts | Decimal point, 2 decimals, in CHF, for example `8.40` |
+| Amounts | Decimal point, in CHF, for example `8.4` or `25.20` |
 | Person counts | Whole numbers ≥ 0 |
 | Matching key | Surname, there is no shared unique ID (see [Known limitation](#known-limitation-matching-by-surname)) |
 
-### List 1: `mc_prestations.csv` (one row per charge)
+### List 1: `Morphe.csv` (one row per charge)
+
+Daily charges report from Morphe, converted from `MORPHE.xlsx`. The report covers **one night**. The date is not in the CSV, so the user must load the report of the night they want to check. Only the columns below are used, all other columns are ignored.
 
 | Column | Type | Description |
 |---|---|---|
-| `room` | text | Room number |
-| `surname` | text | Surname of the booking guest (starts with `** ` on a company invoice) |
-| `date` | date | Date of the night that was charged |
-| `charge_type` | text | Type of charge, only `CITY_TAX` rows are used |
-| `persons` | whole number | Number of persons charged |
-| `amount` | amount | Amount charged in CHF |
+| `Room:` | text | Room number, leading zeros are kept (`001`) |
+| `Nbp` | whole number | Number of persons charged (children under 12 are counted too) |
+| `Name` | text | Surname of the booking guest (starts with `** ` on a company invoice) |
+| `CITY TAX` | amount | City tax charged for this night in CHF. May be empty, which is counted as `0` |
+
 
 ```csv
-room;surname;date;charge_type;persons;amount
-101;BRUNNER;08.10.2026;CITY_TAX;2;8.40
-101;BRUNNER;08.10.2026;BREAKFAST;2;50.00
-101;BRUNNER;09.10.2026;CITY_TAX;2;8.40
-214;MÜLLER;08.10.2026;CITY_TAX;1;4.20
-305;MÜLLER;08.10.2026;CITY_TAX;1;4.20
-220;** SCHMID;08.10.2026;CITY_TAX;1;4.20
-220;SCHMID;08.10.2026;CITY_TAX;1;4.20
-118;ROSSI;08.10.2026;CITY_TAX;1;4.20
+Room:;Nbp;Name;CITY TAX
+001;2;BRUNNER;8.4
+002;2;MÜLLER;8.4
+003;1;MÜLLER;4.2
+004;1;SCHMID;4.2
+004;0;** SCHMID;4.2
+006;1;ROSSI;4.2
 ```
 
-### List 2: `meldeschein.csv` (one row per guest)
+### List 2: `BSCT.csv` (one row per Meldeschein)
+
+Guest registrations, created by thisisbasel.ch from the Morphe report and converted from `BSCT.xlsx`. One row is one Meldeschein: the guest named on it, with all persons of the booking. The date in the header of the Excel file is the export date and is not used. Only the columns below are used, all other columns (for example `Vorname`, `Geburtsdatum`, `Anzahl Personen`) are ignored.
 
 | Column | Type | Description |
 |---|---|---|
-| `surname` | text | Surname of the guest |
-| `first_name` | text | First name of the guest |
-| `date_of_birth` | date | Date of birth, may be empty (flagged, see User Story 2) |
-| `arrival` | date | Arrival date |
-| `departure` | date | Departure date |
+| `Name` | text | Surname of the guest on the Meldeschein |
+| `Anreise` | date | Arrival date (`DD.MM.YYYY`) |
+| `Abreise` | date | Departure date (`DD.MM.YYYY`), the departure day itself is not a night |
+| `Betrag` | amount | City tax for the **whole stay** in CHF (taxable persons × nights × 4.20) |
 
 ```csv
-surname;first_name;date_of_birth;arrival;departure
-Brunner;Hans;02.05.1986;08.10.2026;10.10.2026
-Brunner;Anna;11.09.1988;08.10.2026;10.10.2026
-Brunner;Lena;15.03.2013;08.10.2026;10.10.2026
-Brunner;Tim;20.06.2017;08.10.2026;10.10.2026
-Müller;Peter;30.01.1979;07.10.2026;09.10.2026
-Müller;Eva;05.06.1985;08.10.2026;09.10.2026
-Schmid;Laura;14.07.1992;08.10.2026;09.10.2026
-Schmid;Jonas;03.12.1990;08.10.2026;09.10.2026
-Weber;Sara;22.04.1995;08.10.2026;09.10.2026
-Rossi;Marco;;08.10.2026;11.10.2026
+Name;Anreise;Abreise;Betrag
+BRUNNER;26.09.2026;28.09.2026;25.2
+MÜLLER;25.09.2026;27.09.2026;16.8
+MÜLLER;26.09.2026;27.09.2026;4.2
+SCHMID;26.09.2026;27.09.2026;8.4
+WEBER;26.09.2026;27.09.2026;4.2
+ROSSI;26.09.2026;29.09.2026;12.6
 ```
 
 All names and numbers above are fictional.
 
-### Expected result for 08.10.2026
+### Expected result for 26.09.2026
 
 | Guest | What the app finds |
 |---|---|
-| Brunner, room 101 | Difference: charged 2 persons (8.40), correct 3 persons (12.60), difference +4.20 |
-| Müller, rooms 214 and 305 | Manual check: surname in two rooms, flagged "ambiguous" and not calculated |
-| Schmid, room 220 | Correct, not listed. Two invoices (1 + 1 person) are added up to 2 persons |
-| Weber | Manual check: registered in List 2 but no city tax charged in List 1 ("not matched") |
-| Rossi, room 118 | Manual check: date of birth missing, counted as taxable until checked |
+| Brunner, room 001 | Difference: charged 2 persons (8.40), correct 3 persons (12.60), difference +4.20 |
+| Müller, rooms 002 and 003 | Manual check: surname in two rooms, flagged "ambiguous" and not calculated |
+| Schmid, room 004 | Correct, not listed. Guest invoice (4.20) and company invoice (4.20) are added up to 8.40, which is 2 persons |
+| Rossi, room 006 | Correct, not listed. 12.60 for 3 nights is 1 person, as charged |
+| Weber | Manual check: registered in List 2 but no room with city tax in List 1 ("no city tax") |
 
 ## 📐 Calculation rules
 

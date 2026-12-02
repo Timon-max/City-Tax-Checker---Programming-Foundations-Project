@@ -37,7 +37,7 @@ def read_csv_file(path, required_columns=()):
         # With a wrong separator the whole header becomes ONE column
         # (an empty file has no header at all)
         if reader.fieldnames is None or len(reader.fieldnames) < 2:
-            raise ValueError("wrong separator, expected ';'")
+            raise ValueError("Wrong separator, expected ';'")
 
         # Collect every required column that is not in the file,
         # so the error message can name all of them at once
