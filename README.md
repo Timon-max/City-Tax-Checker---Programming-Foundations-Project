@@ -403,3 +403,27 @@ As a hotel receptionist, I want to save the report as a file, so that I can arch
 **Edge case 1:** Given `reports/city_tax_report_20261008_20261008_143022.csv` already exists, when the user saves within the same second, then the app saves `reports/city_tax_report_20261008_20261008_143022_2.csv` and the existing file is unchanged.
 
 **Edge case 2:** Given the `reports` folder is read-only, when the user saves, then the app displays `Report could not be saved: permission denied` and offers `1) Try again  2) Back to menu`.
+
+#### 🧪 Test cases (output)
+
+Run from the project folder with fake data:
+
+```bash
+python3 -m output.check_statistics
+python3 -m output.show_report
+python3 -m output.save_report
+```
+
+| # | Type | Given | When | Then | Result |
+|---|---|---|---|---|---|
+| 1 | Representative | Example results of 08.10.2026 (Brunner difference, Müller ambiguous, Weber not matched, Rossi date of birth missing) | statistics are shown | `Rooms checked: 3, correct: 2, with difference: 1, ambiguous: 2, guests not matched: 1`, `Charged: 21.00, Correct: 25.20, Difference: +4.20`, `33.3 %` | passed |
+| 2 | Edge | Period 28.09.2026 to 04.10.2026 | statistics are shown | one full week 28.09–04.10, `September 2026 (partial)` and `October 2026 (partial)` | passed |
+| 3 | Representative | Rooms 101 (+4.20) and 9 (-4.20) with a difference | report is shown | table sorted by room (9 before 101), amounts with 2 decimals and a sign | passed |
+| 4 | Representative | Same example as test 1 | report is shown | "Needs manual check" with Müller 214, Müller 305, Weber and Rossi | passed |
+| 5 | Edge | No differences and no flags | report is shown | `No differences found` and `Nothing to check manually` | passed |
+| 6 | Representative | Report of 08.10.2026 at 14:30:22 | file name is made | `city_tax_report_20261008_20261008_143022.csv` | passed |
+| 7 | Edge | Same file name saved twice in the same second | report is saved | second file gets `_2`, first file unchanged | passed |
+| 8 | Invalid | Answer `maybe` to the save question | question is asked | question is asked again | passed |
+| 9 | Invalid | `reports` folder is read-only | report is saved | `Report could not be saved: permission denied`, `1) Try again  2) Back to menu`, program does not stop | passed |
+
+Last run: 02.12.2026.

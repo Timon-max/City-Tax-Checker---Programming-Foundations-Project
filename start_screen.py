@@ -11,5 +11,11 @@ def ask_menu_choice():
 
 
 def ask_yes_no(question):
-    # Returns True for yes/y, False for no/n, asks again on any other input
-    pass
+    """Return True for yes/y, False for no/n (any case), ask again otherwise."""
+    while True:
+        answer = input(question).strip().lower()
+        if answer in ("yes", "y"):
+            return True
+        if answer in ("no", "n"):
+            return False
+        print("Please answer yes or no")
