@@ -12,7 +12,7 @@ Hotel receptionists experience city tax lists that do not match the guests who a
 
 The reception has to compare two lists every day:
 
-| | List 1: MC_Prestations | List 2: Meldeschein |
+| | List 1: Morphe | List 2: BSCT |
 |---|---|---|
 | **What it is** | Daily charges report from the PMS | Guest registration forms |
 | **City tax** | Per day | Total for the whole stay |
@@ -211,11 +211,11 @@ This repository contains **no real guest data**. All tests use a small fake data
 
 #### User Story 1: Load the two lists
 
-As a hotel receptionist, I want the application to load the MC_Prestations and Meldeschein CSV files, so that I can start the daily city tax check without entering the data manually.
+As a hotel receptionist, I want the application to load the Morphe and BSCT CSV files, so that I can start the daily city tax check without entering the data manually.
 
 **Acceptance criteria**
 
-1. The application asks the user to enter the path of the MC_Prestations file and of the Meldeschein file.
+1. The application asks the user to enter the path of the Morphe file and of the BSCT file.
 2. The application checks that both files exist, have the `.csv` extension and can be opened.
 3. The application reads both files as UTF-8 with `;` as separator and the first line as header (see [Input files](#-input-files)).
 4. If a file is missing, has the wrong extension or cannot be opened, the application displays a clear error message naming the file and asks for the path again.
@@ -223,9 +223,9 @@ As a hotel receptionist, I want the application to load the MC_Prestations and M
 6. The comparison does not start until both files have been loaded successfully.
 7. The original input files are not modified.
 
-**Example:** Given the valid files `mc_prestations.csv` and `meldeschein.csv` from the [examples](#-input-files), when the user enters both paths, then both files are loaded and the application continues with the data validation.
+**Example:** Given the valid files `Morphe.csv` and `BSCT.csv` from the [examples](#-input-files), when the user enters both paths, then both files are loaded and the application continues with the data validation.
 
-**Edge case:** Given the user enters `meldeschein.xlsx`, when the file is checked, then the application displays `Only .csv files are supported` and asks for the path again.
+**Edge case:** Given the user enters `BSCT.xlsx`, when the file is checked, then the application displays `Only .csv files are supported` and asks for the path again.
 
 #### User Story 2: Validate input data and handle missing guest information
 
