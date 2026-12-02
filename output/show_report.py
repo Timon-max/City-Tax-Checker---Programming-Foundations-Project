@@ -1,6 +1,6 @@
 # US-8: Display the report of differences
 
-from output.check_statistics import format_chf, format_difference
+from output.check_statistics import format_chf, format_difference, print_statistics
 
 DIFFERENCE_COLUMNS = ["Date", "Room", "Surname", "Persons Charged", "Correct Persons",
                       "Amount Charged", "Correct Amount", "Difference"]
@@ -145,6 +145,36 @@ def print_manual_check(manual_check):
     print_table(MANUAL_CHECK_COLUMNS, rows)
 
 
+def describe_period(results_per_night):
+    """Title of the report: "the night of 08.10.2026" or "01.10.2026 - 07.10.2026"."""
+    nights = sorted(results_per_night)
+
+    if len(nights) == 1:
+        return f"the night of {nights[0]:%d.%m.%Y}"
+    return f"the period {nights[0]:%d.%m.%Y} - {nights[-1]:%d.%m.%Y}"
+
+
+def show_report(results_per_night, flags):
+    """Print the whole report: period, differences, manual check and statistics.
+
+    results_per_night: {night (date): results of compare_all_rooms for that night}
+    flags: unclear records from the data validation (US-2)
+    Returns the differences, so they can be saved without computing them again.
+    """
+    title = f"City tax check for {describe_period(results_per_night)}"
+    print()
+    print("=" * len(title))
+    print(title)
+    print("=" * len(title))
+
+    differences = collect_differences(results_per_night)
+    print_differences(differences)
+    print_manual_check(collect_manual_check(results_per_night, flags))
+    print_statistics(results_per_night, flags)
+
+    return differences
+
+
 if __name__ == "__main__":
     from datetime import date
 
@@ -164,10 +194,8 @@ if __name__ == "__main__":
     flags = [
         {"file": "BSCT", "line": 11, "surname": "Rossi", "reason": "date of birth missing"},
     ]
-    results_per_night = {date(2026, 10, 8): results}
-    print_differences(collect_differences(results_per_night))
-    print_manual_check(collect_manual_check(results_per_night, flags))
+    # Example US-8: 1 difference, 4 rows to check by hand, then the statistics
+    show_report({date(2026, 10, 8): results}, flags)
 
-    # Edge case US-8: nothing found
-    print_differences([])
-    print_manual_check([])
+    # Edge case US-8: no differences and nothing unclear
+    show_report({date(2026, 10, 8): results[:1]}, [])

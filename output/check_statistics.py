@@ -13,9 +13,11 @@ def format_chf(amount):
 
 
 def format_difference(amount):
-    """Difference with a sign: 4.2 -> "+4.20", -4.2 -> "-4.20"."""
-    # 0.0 can become -0.0 after a subtraction, adding 0 turns it back into 0.0
-    return f"{amount + 0:+.2f}"
+    """Difference with a sign: 4.2 -> "+4.20", -4.2 -> "-4.20", 0 -> "0.00"."""
+    # Also catches -0.0, which a subtraction can give
+    if round(amount, 2) == 0:
+        return "0.00"
+    return f"{amount:+.2f}"
 
 
 def count_statuses(results):
