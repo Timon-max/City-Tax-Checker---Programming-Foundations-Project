@@ -1,5 +1,11 @@
 # US-7: Show statistics about the check
 
+import calendar
+from datetime import date, timedelta
+
+MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
+               "August", "September", "October", "November", "December"]
+
 
 def count_statuses(results):
     """Count how many rooms have each status (ok, difference, ambiguous, ...)."""
@@ -89,6 +95,71 @@ def calculate_statistics(results, flags):
     return statistics
 
 
+def totals_per_day(results_per_night):
+    """Return (date, totals) for every night of the period, sorted by date."""
+    days = []
+
+    for night in sorted(results_per_night):
+        days.append((night, add_up_amounts(results_per_night[night])))
+
+    return days
+
+
+def add_totals(total, totals):
+    """Add the amounts of totals to total (both are dictionaries)."""
+    for key in ("charged", "correct", "difference"):
+        total[key] = round(total[key] + totals[key], 2)
+
+
+def totals_per_week(results_per_night):
+    """Return (label, totals) for every week (Monday to Sunday) of the period."""
+    nights = sorted(results_per_night)
+    weeks = {}
+
+    for night, totals in totals_per_day(results_per_night):
+        # weekday() is 0 on Monday, so this goes back to the Monday of the week
+        monday = night - timedelta(days=night.weekday())
+        if monday not in weeks:
+            weeks[monday] = {"charged": 0, "correct": 0, "difference": 0}
+        add_totals(weeks[monday], totals)
+
+    lines = []
+    for monday, totals in weeks.items():
+        sunday = monday + timedelta(days=6)
+        label = f"{monday:%d.%m.%Y} - {sunday:%d.%m.%Y}"
+        # A week that starts before or ends after the period is not complete
+        if monday < nights[0] or sunday > nights[-1]:
+            label += " (partial)"
+        lines.append((label, totals))
+
+    return lines
+
+
+def totals_per_month(results_per_night):
+    """Return (label, totals) for every calendar month of the period."""
+    nights = sorted(results_per_night)
+    months = {}
+
+    for night, totals in totals_per_day(results_per_night):
+        month = (night.year, night.month)
+        if month not in months:
+            months[month] = {"charged": 0, "correct": 0, "difference": 0}
+        add_totals(months[month], totals)
+
+    lines = []
+    for (year, month), totals in months.items():
+        label = f"{MONTH_NAMES[month - 1]} {year}"
+        # monthrange() returns (first weekday, number of days in the month)
+        days_in_month = calendar.monthrange(year, month)[1]
+        first_day = date(year, month, 1)
+        last_day = date(year, month, days_in_month)
+        if first_day < nights[0] or last_day > nights[-1]:
+            label += " (partial)"
+        lines.append((label, totals))
+
+    return lines
+
+
 if __name__ == "__main__":
     results = [
         {"room": "101", "surname": "BRUNNER", "charged_persons": 2, "correct_persons": 3,
@@ -105,3 +176,12 @@ if __name__ == "__main__":
         {"file": "BSCT", "line": 11, "surname": "Rossi", "reason": "date of birth missing"},
     ]
     print(calculate_statistics(results, flags))
+
+    # Edge case US-7: period 28.09.2026 to 04.10.2026, one full week, two partial months
+    results_per_night = {}
+    for day in range(7):
+        results_per_night[date(2026, 9, 28) + timedelta(days=day)] = results
+    for label, totals in totals_per_week(results_per_night):
+        print(label, totals)
+    for label, totals in totals_per_month(results_per_night):
+        print(label, totals)
