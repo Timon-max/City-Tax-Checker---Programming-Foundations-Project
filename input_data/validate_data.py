@@ -108,6 +108,8 @@ def validate_invoices(invoices):
         line = index + 2
         reason = check_invoice(invoice)
         if reason is None:
+            # Copy, so the rows that were loaded are not changed
+            invoice = dict(invoice)
             # The comparison needs a number, so an empty city tax becomes 0
             if not invoice["CITY TAX"].strip():
                 invoice["CITY TAX"] = "0"

@@ -66,8 +66,12 @@ def read_csv_file(path, required_columns=()):
     wrong or if a required column is missing.
     """
     # newline="" is required by the csv module, utf-8 keeps umlauts like ü
-    with open(path, mode="r", encoding="utf-8", newline="") as infile:
-        reader = csv.DictReader(infile, delimiter=";")
+    # utf-8-sig also removes the invisible BOM that Excel writes at the start
+    # of a file (otherwise the first column is "\ufeffName" and not "Name")
+    with open(path, mode="r", encoding="utf-8-sig", newline="") as infile:
+        # restval="": a row with fewer values than the header gets "" and
+        # not None, so the validation can still call .strip() on every value
+        reader = csv.DictReader(infile, delimiter=";", restval="")
 
         # With a wrong separator the whole header becomes ONE column
         # (an empty file has no header at all)

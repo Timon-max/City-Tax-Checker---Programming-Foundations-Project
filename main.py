@@ -1,8 +1,6 @@
 from pathlib import Path
 
-import pandas as pd
-
-from config import BSCT_NEW_NAMES, MORPHE_NEW_NAMES
+from config import BSCT_NEW_NAMES, CSV_FOLDER, INPUT_FOLDER, MORPHE_NEW_NAMES
 from input_data.load_files import load_both_lists
 from input_data.select_night import ask_check_night, keep_guests_staying
 from input_data.validate_data import validate_guests, validate_invoices
@@ -12,8 +10,8 @@ from processing.compare_tax import compare_all_rooms
 from processing.match_guests import merge_invoices_per_room
 from processing.rename_columns import rename_columns
 
-INPUT_DIR = Path("input_files")
-OUTPUT_DIR = Path("output_files")
+INPUT_DIR = Path(INPUT_FOLDER)
+OUTPUT_DIR = Path(CSV_FOLDER)
 
 # Row (0-based) where the column names are, for each Excel file
 HEADER_ROWS = {
@@ -23,6 +21,10 @@ HEADER_ROWS = {
 
 
 def excel_to_csv(excel_file: Path, header_row: int) -> Path:
+    # Imported here and not at the top: only the conversion needs pandas,
+    # so the check itself also runs on a computer without pandas
+    import pandas as pd
+
     # dtype=str keeps values as written in Excel (e.g. room "001" stays "001")
     df = pd.read_excel(excel_file, header=header_row, dtype=str)
 
@@ -40,12 +42,13 @@ def excel_to_csv(excel_file: Path, header_row: int) -> Path:
     df = df.dropna(axis="index", how="all")
 
     csv_file = OUTPUT_DIR / f"{excel_file.stem}.csv"
-    df.to_csv(csv_file, index=False)
+    # sep=";" because load_files reads ';' files (names can contain commas)
+    df.to_csv(csv_file, sep=";", index=False)
     return csv_file
 
 
 def main():
-    OUTPUT_DIR.mkdir(exist_ok=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     for name, header_row in HEADER_ROWS.items():
         excel_file = INPUT_DIR / f"{name}.xlsx"
