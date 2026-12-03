@@ -1,5 +1,8 @@
 # US-8: Display the report of differences
 
+from config import (FLAG_MISSING_VALUE, STATUS_AMBIGUOUS, STATUS_DIFFERENCE,
+                    STATUS_INVALID_DATA, STATUS_NO_CITY_TAX, STATUS_NOT_REGISTERED,
+                    STATUS_OK)
 from output.check_statistics import format_chf, format_difference, print_statistics
 
 DIFFERENCE_COLUMNS = ["Date", "Room", "Surname", "Persons Charged", "Correct Persons",
@@ -9,9 +12,9 @@ MANUAL_CHECK_COLUMNS = ["Date", "Room", "Surname", "Reason"]
 # Reason shown in "Needs manual check" for the statuses that cannot be compared
 # (ambiguous gets its own reason with the room numbers, see ambiguous_reason)
 MANUAL_CHECK_REASONS = {
-    "not registered": "invoice but no registration (not matched)",
-    "no city tax": "registered but no invoice (not matched)",
-    "invalid data": "invalid data in the Meldeschein",
+    STATUS_NOT_REGISTERED: "invoice but no registration (not matched)",
+    STATUS_NO_CITY_TAX: "registered but no invoice (not matched)",
+    STATUS_INVALID_DATA: "invalid data in the Meldeschein",
 }
 
 
@@ -28,7 +31,7 @@ def collect_differences(results_per_night):
 
     for night, results in results_per_night.items():
         for result in results:
-            if result["status"] == "difference":
+            if result["status"] == STATUS_DIFFERENCE:
                 # Copy, so the results of processing are not changed
                 row = dict(result)
                 row["date"] = night
@@ -88,7 +91,7 @@ def ambiguous_reason(result, results):
     """Name all rooms with the same surname: "ambiguous: surname in rooms 214, 305"."""
     rooms = []
     for other in results:
-        if other["status"] == "ambiguous" and other["surname"] == result["surname"]:
+        if other["status"] == STATUS_AMBIGUOUS and other["surname"] == result["surname"]:
             rooms.append(other["room"])
 
     rooms.sort(key=room_sort_key)
@@ -106,7 +109,7 @@ def collect_manual_check(results_per_night, flags):
     for night in sorted(results_per_night):
         results = results_per_night[night]
         for result in results:
-            if result["status"] == "ambiguous":
+            if result["status"] == STATUS_AMBIGUOUS:
                 reason = ambiguous_reason(result, results)
             elif result["status"] in MANUAL_CHECK_REASONS:
                 reason = MANUAL_CHECK_REASONS[result["status"]]
@@ -180,19 +183,20 @@ if __name__ == "__main__":
 
     results = [
         {"room": "220", "surname": "SCHMID", "charged_persons": 2, "correct_persons": 2,
-         "charged_amount": 8.40, "correct_amount": 8.40, "difference": 0.0, "status": "ok"},
+         "charged_amount": 8.40, "correct_amount": 8.40, "difference": 0.0, "status": STATUS_OK},
         {"room": "101", "surname": "BRUNNER", "charged_persons": 2, "correct_persons": 3,
-         "charged_amount": 8.40, "correct_amount": 12.60, "difference": 4.20, "status": "difference"},
+         "charged_amount": 8.40, "correct_amount": 12.60, "difference": 4.20, "status": STATUS_DIFFERENCE},
         {"room": "9", "surname": "FREI", "charged_persons": 2, "correct_persons": 1,
-         "charged_amount": 8.40, "correct_amount": 4.20, "difference": -4.20, "status": "difference"},
+         "charged_amount": 8.40, "correct_amount": 4.20, "difference": -4.20, "status": STATUS_DIFFERENCE},
     ]
     results += [
-        {"room": "214", "surname": "MUELLER", "status": "ambiguous"},
-        {"room": "305", "surname": "MUELLER", "status": "ambiguous"},
-        {"room": "-", "surname": "Weber", "status": "no city tax"},
+        {"room": "214", "surname": "MUELLER", "status": STATUS_AMBIGUOUS},
+        {"room": "305", "surname": "MUELLER", "status": STATUS_AMBIGUOUS},
+        {"room": "-", "surname": "Weber", "status": STATUS_NO_CITY_TAX},
     ]
     flags = [
-        {"file": "BSCT", "line": 11, "surname": "Rossi", "reason": "date of birth missing"},
+        {"file": "BSCT", "line": 11, "surname": "Rossi", "kind": FLAG_MISSING_VALUE,
+         "reason": "departure missing"},
     ]
     # Example US-8: 1 difference, 4 rows to check by hand, then the statistics
     show_report({date(2026, 10, 8): results}, flags)

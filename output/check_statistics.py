@@ -3,6 +3,10 @@
 import calendar
 from datetime import date, timedelta
 
+from config import (ALL_STATUSES, COMPARED_STATUSES, FLAG_MISSING_VALUE,
+                    STATUS_AMBIGUOUS, STATUS_DIFFERENCE, STATUS_INVALID_DATA,
+                    STATUS_NO_CITY_TAX, STATUS_NOT_REGISTERED, STATUS_OK)
+
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
                "August", "September", "October", "November", "December"]
 
@@ -22,14 +26,9 @@ def format_difference(amount):
 
 def count_statuses(results):
     """Count how many rooms have each status (ok, difference, ambiguous, ...)."""
-    counts = {
-        "ok": 0,
-        "difference": 0,
-        "ambiguous": 0,
-        "not registered": 0,
-        "no city tax": 0,
-        "invalid data": 0,
-    }
+    counts = {}
+    for status in ALL_STATUSES:
+        counts[status] = 0
 
     for result in results:
         counts[result["status"]] += 1
@@ -45,7 +44,7 @@ def add_up_amounts(results):
 
     for result in results:
         # Ambiguous and not matched rooms have no amounts: manual check first
-        if result["status"] in ("ok", "difference"):
+        if result["status"] in COMPARED_STATUSES:
             charged += result["charged_amount"]
             correct += result["correct_amount"]
             # Sum of the listed differences, so the total always matches the table
@@ -60,17 +59,15 @@ def add_up_amounts(results):
 
 
 def group_flags(flags):
-    """Count the unclear records per reason, for example {"invalid row": 2}."""
+    """Count the unclear records per kind, for example {"missing value": 2}.
+
+    The kind is set by the data validation (FLAG_... names in config.py),
+    so the statistics never have to read the text of the reason.
+    """
     groups = {}
 
     for flag in flags:
-        if "date of birth" in flag["reason"]:
-            group = "missing date of birth"
-        elif "does not match" in flag["reason"]:
-            group = "amount does not match persons"
-        else:
-            group = "invalid row"
-
+        group = flag["kind"]
         if group in groups:
             groups[group] += 1
         else:
@@ -84,21 +81,21 @@ def calculate_statistics(results, flags):
     counts = count_statuses(results)
 
     # Only rooms with status ok or difference could really be compared
-    checked = counts["ok"] + counts["difference"]
+    checked = counts[STATUS_OK] + counts[STATUS_DIFFERENCE]
 
     # No room compared: 0 % instead of a division by zero
     if checked > 0:
-        share = counts["difference"] / checked * 100
+        share = counts[STATUS_DIFFERENCE] / checked * 100
     else:
         share = 0
 
     statistics = {
         "checked": checked,
-        "ok": counts["ok"],
-        "with_difference": counts["difference"],
-        "ambiguous": counts["ambiguous"],
-        "not_matched": counts["not registered"] + counts["no city tax"],
-        "invalid_data": counts["invalid data"],
+        "ok": counts[STATUS_OK],
+        "with_difference": counts[STATUS_DIFFERENCE],
+        "ambiguous": counts[STATUS_AMBIGUOUS],
+        "not_matched": counts[STATUS_NOT_REGISTERED] + counts[STATUS_NO_CITY_TAX],
+        "invalid_data": counts[STATUS_INVALID_DATA],
         "unclear": len(flags),
         "unclear_groups": group_flags(flags),
         "difference_share": round(share, 1),
@@ -228,17 +225,18 @@ def print_statistics(results_per_night, flags):
 if __name__ == "__main__":
     results = [
         {"room": "101", "surname": "BRUNNER", "charged_persons": 2, "correct_persons": 3,
-         "charged_amount": 8.40, "correct_amount": 12.60, "difference": 4.20, "status": "difference"},
+         "charged_amount": 8.40, "correct_amount": 12.60, "difference": 4.20, "status": STATUS_DIFFERENCE},
         {"room": "220", "surname": "SCHMID", "charged_persons": 2, "correct_persons": 2,
-         "charged_amount": 8.40, "correct_amount": 8.40, "difference": 0.0, "status": "ok"},
+         "charged_amount": 8.40, "correct_amount": 8.40, "difference": 0.0, "status": STATUS_OK},
         {"room": "118", "surname": "ROSSI", "charged_persons": 1, "correct_persons": 1,
-         "charged_amount": 4.20, "correct_amount": 4.20, "difference": 0.0, "status": "ok"},
-        {"room": "214", "surname": "MUELLER", "status": "ambiguous"},
-        {"room": "305", "surname": "MUELLER", "status": "ambiguous"},
-        {"room": "-", "surname": "Weber", "status": "no city tax"},
+         "charged_amount": 4.20, "correct_amount": 4.20, "difference": 0.0, "status": STATUS_OK},
+        {"room": "214", "surname": "MUELLER", "status": STATUS_AMBIGUOUS},
+        {"room": "305", "surname": "MUELLER", "status": STATUS_AMBIGUOUS},
+        {"room": "-", "surname": "Weber", "status": STATUS_NO_CITY_TAX},
     ]
     flags = [
-        {"file": "BSCT", "line": 11, "surname": "Rossi", "reason": "date of birth missing"},
+        {"file": "BSCT", "line": 11, "surname": "Rossi", "kind": FLAG_MISSING_VALUE,
+         "reason": "departure missing"},
     ]
 
     # Example US-7: check of the night 08.10.2026

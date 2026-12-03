@@ -1,5 +1,7 @@
 # US-4: Match guests across both lists
 
+from config import STATUS_AMBIGUOUS
+
 
 def normalise_surname(surname):
     """Clean a surname so both lists can be compared: "** Müller" -> "MUELLER"."""
@@ -52,7 +54,7 @@ def match_guests(guests, rooms):
     for room_number, room in rooms.items():
         # Same surname in two rooms: we cannot tell which guest belongs where
         if surname_count[room["surname"]] > 1:
-            matches[room_number] = "ambiguous"
+            matches[room_number] = STATUS_AMBIGUOUS
         else:
             matches[room_number] = []
             for guest in guests:
