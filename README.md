@@ -162,6 +162,7 @@ City-Tax-Checker/
 │   ├── __init__.py
 │   ├── convert_excel.py     # Excel export -> CSV (roadmap step 1, Noah's code)
 │   ├── load_files.py        # US-1 ask for the paths, read the CSV files
+│   ├── rename_columns.py    # file column names -> names used in the program
 │   ├── validate_data.py     # US-2 check every row, flag unclear data
 │   └── select_night.py      # US-3 ask for the night, remove today's check-outs
 ├── processing/              # Timon (US-4 to US-6)

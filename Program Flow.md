@@ -57,7 +57,7 @@ Morphe loaded: 68 rows
 
 * The program checks: file exists, ends in `.csv`, can be opened, separator is `;`.
 * On an error it names the file and the problem, then asks for the path again.
-* The Excel exports are converted to CSV first (roadmap step 1, code already in `main.py` from Noah).
+* New Excel exports (`data/input/BSCT.xlsx`, `data/input/Morphe.xlsx`) are converted to CSV in `data/csv/` first (`input_data/convert_excel.py`). A CSV that is newer than its Excel file is kept.
 
 ### Step 2: Check the data (US-2, Cristian)
 
