@@ -179,6 +179,16 @@ City-Tax-Checker/
 └── reports/                 # saved reports, never committed (.gitignore)
 ```
 
+### Automated tests
+
+The `tests/` folder checks every user story with fake data (the test cases of the tables below, plus the edge cases of the validation and the Excel conversion). Run them from the project folder:
+
+```bash
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest
+```
+
 ### Shared data
 
 The packages pass the data to each other as **lists of dictionaries** (one dictionary per row). Everyone uses these keys, so the parts fit together:
@@ -323,10 +333,10 @@ As a hotel receptionist, I want the app to compare, for every room, what was cha
 
 #### 🧪 Test cases (processing)
 
-Run from the project folder with fake data:
+Automated in `tests/test_processing.py` (`test_case_1_...` to `test_case_7_...`). Run from the project folder:
 
 ```bash
-python3 -m processing.compare_tax
+.venv/bin/python -m pytest tests/test_processing.py
 ```
 
 | # | Type | Given | When | Then | Result |
@@ -339,7 +349,7 @@ python3 -m processing.compare_tax
 | 6 | Edge | Meldeschein for Weber, no invoice with that surname | comparison runs | `no city tax` | passed |
 | 7 | Invalid | Room 502, arrival and departure on the same day | comparison runs | `invalid data`, all other rooms still listed | passed |
 
-Last run: 29.11.2026.
+Last run: 03.12.2026.
 
 ---
 
@@ -407,12 +417,10 @@ As a hotel receptionist, I want to save the report as a file, so that I can arch
 
 #### 🧪 Test cases (output)
 
-Run from the project folder with fake data:
+Automated in `tests/test_output.py` (`test_case_1_...` to `test_case_9_...`). Run from the project folder:
 
 ```bash
-python3 -m output.check_statistics
-python3 -m output.show_report
-python3 -m output.save_report
+.venv/bin/python -m pytest tests/test_output.py
 ```
 
 | # | Type | Given | When | Then | Result |
@@ -427,4 +435,4 @@ python3 -m output.save_report
 | 8 | Invalid | Answer `maybe` to the save question | question is asked | question is asked again | passed |
 | 9 | Invalid | `reports` folder is read-only | report is saved | `Report could not be saved: permission denied`, `1) Try again  2) Back to menu`, program does not stop | passed |
 
-Last run: 02.12.2026.
+Last run: 03.12.2026.

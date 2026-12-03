@@ -1,8 +1,7 @@
 # US-8: Display the report of differences
 
-from config import (FLAG_MISSING_VALUE, STATUS_AMBIGUOUS, STATUS_DIFFERENCE,
-                    STATUS_INVALID_DATA, STATUS_NO_CITY_TAX, STATUS_NOT_REGISTERED,
-                    STATUS_OK)
+from config import (STATUS_AMBIGUOUS, STATUS_DIFFERENCE, STATUS_INVALID_DATA,
+                    STATUS_NO_CITY_TAX, STATUS_NOT_REGISTERED)
 from output.check_statistics import format_chf, format_difference, print_statistics
 
 DIFFERENCE_COLUMNS = ["Date", "Room", "Surname", "Persons Charged", "Correct Persons",
@@ -176,30 +175,3 @@ def show_report(results_per_night, flags):
     print_statistics(results_per_night, flags)
 
     return differences
-
-
-if __name__ == "__main__":
-    from datetime import date
-
-    results = [
-        {"room": "220", "surname": "SCHMID", "charged_persons": 2, "correct_persons": 2,
-         "charged_amount": 8.40, "correct_amount": 8.40, "difference": 0.0, "status": STATUS_OK},
-        {"room": "101", "surname": "BRUNNER", "charged_persons": 2, "correct_persons": 3,
-         "charged_amount": 8.40, "correct_amount": 12.60, "difference": 4.20, "status": STATUS_DIFFERENCE},
-        {"room": "9", "surname": "FREI", "charged_persons": 2, "correct_persons": 1,
-         "charged_amount": 8.40, "correct_amount": 4.20, "difference": -4.20, "status": STATUS_DIFFERENCE},
-    ]
-    results += [
-        {"room": "214", "surname": "MUELLER", "status": STATUS_AMBIGUOUS},
-        {"room": "305", "surname": "MUELLER", "status": STATUS_AMBIGUOUS},
-        {"room": "-", "surname": "Weber", "status": STATUS_NO_CITY_TAX},
-    ]
-    flags = [
-        {"file": "BSCT", "line": 11, "surname": "Rossi", "kind": FLAG_MISSING_VALUE,
-         "reason": "departure missing"},
-    ]
-    # Example US-8: 1 difference, 4 rows to check by hand, then the statistics
-    show_report({date(2026, 10, 8): results}, flags)
-
-    # Edge case US-8: no differences and nothing unclear
-    show_report({date(2026, 10, 8): results[:1]}, [])

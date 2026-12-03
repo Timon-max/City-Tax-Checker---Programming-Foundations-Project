@@ -12,10 +12,3 @@ def rename_columns(rows, new_names):
         renamed.append(new_row)
 
     return renamed
-
-
-if __name__ == "__main__":
-    from config import BSCT_NEW_NAMES
-
-    guests = [{"Name": "Schmid", "Anreise": "08.10.2026", "Abreise": "09.10.2026", "Betrag": "8.40"}]
-    print(rename_columns(guests, BSCT_NEW_NAMES))

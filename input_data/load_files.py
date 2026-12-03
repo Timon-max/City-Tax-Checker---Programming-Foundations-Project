@@ -125,10 +125,3 @@ def load_both_lists():
     morphe = rename_columns(load_list("Morphe", MORPHE_COLUMNS), MORPHE_NEW_NAMES)
     print(f"Morphe loaded: {len(morphe)} rows")
     return bsct, morphe
-
-
-# Quick manual test: python -m input_data.load_files
-if __name__ == "__main__":
-    bsct, morphe = load_both_lists()
-    print(bsct[0])
-    print(morphe[0])

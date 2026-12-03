@@ -99,24 +99,3 @@ def save_report(differences, start, end=None):
         else:
             print(f"Report saved to {path}")
             return path
-
-
-if __name__ == "__main__":
-    from datetime import date
-
-    differences = [
-        {"date": date(2026, 10, 8), "room": "101", "surname": "BRUNNER",
-         "charged_persons": 2, "correct_persons": 3, "charged_amount": 8.40,
-         "correct_amount": 12.60, "difference": 4.20},
-    ]
-    now = datetime(2026, 10, 8, 14, 30, 22)
-    file_name = make_file_name(date(2026, 10, 8), None, now)
-    print(file_name)
-    print(make_file_name(date(2026, 10, 1), date(2026, 10, 7), now))
-
-    # Edge case 1: saved twice in the same second, the second file gets _2
-    print(write_report_file(differences, REPORTS_FOLDER, file_name))
-    print(write_report_file(differences, REPORTS_FOLDER, file_name))
-
-    # Whole question: try with "yes", or make reports/ read-only to see the error
-    save_report(differences, date(2026, 10, 8))

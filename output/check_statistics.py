@@ -3,9 +3,9 @@
 import calendar
 from datetime import date, timedelta
 
-from config import (ALL_STATUSES, COMPARED_STATUSES, FLAG_MISSING_VALUE,
-                    STATUS_AMBIGUOUS, STATUS_DIFFERENCE, STATUS_INVALID_DATA,
-                    STATUS_NO_CITY_TAX, STATUS_NOT_REGISTERED, STATUS_OK)
+from config import (ALL_STATUSES, COMPARED_STATUSES, STATUS_AMBIGUOUS,
+                    STATUS_DIFFERENCE, STATUS_INVALID_DATA, STATUS_NO_CITY_TAX,
+                    STATUS_NOT_REGISTERED, STATUS_OK)
 
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
                "August", "September", "October", "November", "December"]
@@ -220,30 +220,3 @@ def print_statistics(results_per_night, flags):
     if len(results_per_night) > 1:
         print_totals_table("Per week", totals_per_week(results_per_night))
         print_totals_table("Per month", totals_per_month(results_per_night))
-
-
-if __name__ == "__main__":
-    results = [
-        {"room": "101", "surname": "BRUNNER", "charged_persons": 2, "correct_persons": 3,
-         "charged_amount": 8.40, "correct_amount": 12.60, "difference": 4.20, "status": STATUS_DIFFERENCE},
-        {"room": "220", "surname": "SCHMID", "charged_persons": 2, "correct_persons": 2,
-         "charged_amount": 8.40, "correct_amount": 8.40, "difference": 0.0, "status": STATUS_OK},
-        {"room": "118", "surname": "ROSSI", "charged_persons": 1, "correct_persons": 1,
-         "charged_amount": 4.20, "correct_amount": 4.20, "difference": 0.0, "status": STATUS_OK},
-        {"room": "214", "surname": "MUELLER", "status": STATUS_AMBIGUOUS},
-        {"room": "305", "surname": "MUELLER", "status": STATUS_AMBIGUOUS},
-        {"room": "-", "surname": "Weber", "status": STATUS_NO_CITY_TAX},
-    ]
-    flags = [
-        {"file": "BSCT", "line": 11, "surname": "Rossi", "kind": FLAG_MISSING_VALUE,
-         "reason": "departure missing"},
-    ]
-
-    # Example US-7: check of the night 08.10.2026
-    print_statistics({date(2026, 10, 8): results}, flags)
-
-    # Edge case US-7: period 28.09.2026 to 04.10.2026, one full week, two partial months
-    results_per_night = {}
-    for day in range(7):
-        results_per_night[date(2026, 9, 28) + timedelta(days=day)] = results
-    print_statistics(results_per_night, [])

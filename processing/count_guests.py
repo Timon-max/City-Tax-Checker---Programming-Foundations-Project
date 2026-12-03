@@ -25,10 +25,3 @@ def count_taxable_persons(guest):
 
     # round() because floats are not exact: 29.40 / 4.20 gives 6.999999999999999
     return round(persons)
-
-
-if __name__ == "__main__":
-    from datetime import date
-
-    guest = {"arrival": date(2026, 10, 8), "departure": date(2026, 10, 11), "stay_amount": 25.20}
-    print(count_taxable_persons(guest))

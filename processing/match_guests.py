@@ -68,23 +68,3 @@ def match_guests(guests, rooms):
             unmatched.append(guest)
 
     return matches, unmatched
-
-
-if __name__ == "__main__":
-    invoices = [
-        {"room": "214", "surname": "MÜLLER", "persons": 1, "city_tax": 4.20},
-        {"room": "305", "surname": "MÜLLER", "persons": 1, "city_tax": 4.20},
-        {"room": "101", "surname": "BRUNNER", "persons": 1, "city_tax": 4.20},
-    ]      
-    guests = [
-        {"surname": "Müller", "first_name": "Peter"},
-        {"surname": "Müller", "first_name": "Eva"},
-        {"surname": "Brunner", "first_name": "Hans"},
-        {"surname": "Weber", "first_name": "Anna"},
-    ]
-    rooms = merge_invoices_per_room(invoices)
-    
-    matches, unmatched = match_guests(guests, rooms)
-    print(matches)
-    print(unmatched)
-

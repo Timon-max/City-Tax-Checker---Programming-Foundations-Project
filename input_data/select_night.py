@@ -97,17 +97,3 @@ def keep_guests_staying(guests, night):
         if guest["arrival"] <= night < guest["departure"]:
             staying.append(guest)
     return staying
-
-
-# Quick manual test: python -m input_data.select_night
-if __name__ == "__main__":
-    from datetime import date
-
-    guests = [
-        {"surname": "BRUNNER", "arrival": date(2026, 9, 26), "departure": date(2026, 9, 28)},
-        {"surname": "ZANETTI", "arrival": date(2026, 9, 24), "departure": date(2026, 9, 26)},
-    ]
-    night = ask_check_night(guests)
-    staying = keep_guests_staying(guests, night)
-    for guest in staying:
-        print(guest["surname"])

@@ -160,33 +160,3 @@ def validate_invoices(invoices):
                           "kind": kind, "reason": reason})
 
     return valid, flags
-
-
-# Quick manual test: python -m input_data.validate_data
-if __name__ == "__main__":
-    invoices = [
-        {"room": "101", "persons": "2", "surname": "BRUNNER", "city_tax": ""},
-        {"room": "101", "persons": "0", "surname": "** BRUNNER", "city_tax": "8.4"},
-        {"room": "", "persons": "1", "surname": "WEBER", "city_tax": "4.2"},
-        {"room": "102", "persons": "x", "surname": "ROSSI", "city_tax": "4.2"},
-    ]
-    valid_invoices, invoice_flags = validate_invoices(invoices)
-    print(len(valid_invoices), "valid invoices")
-    for invoice in valid_invoices:
-        print(invoice)
-    for flag in invoice_flags:
-        print(flag)
-
-    guests = [
-        {"surname": "BRUNNER", "arrival": "26.09.2026", "departure": "28.09.2026", "stay_amount": "25.2"},
-        {"surname": "ZANETTI", "arrival": "26.09.2026", "departure": "26.09.2026", "stay_amount": "8.4"},
-        {"surname": "", "arrival": "26.09.2026", "departure": "27.09.2026", "stay_amount": "4.2"},
-        {"surname": "WEBER", "arrival": "31.09.2026", "departure": "27.09.2026", "stay_amount": "4.2"},
-        {"surname": "ROSSI", "arrival": "26.09.2026", "departure": "", "stay_amount": "4.2"},
-    ]
-    valid_guests, guest_flags = validate_guests(guests)
-    print(len(valid_guests), "valid guests")
-    for guest in valid_guests:
-        print(guest)
-    for flag in guest_flags:
-        print(flag)

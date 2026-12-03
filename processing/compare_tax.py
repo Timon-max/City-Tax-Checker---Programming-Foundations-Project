@@ -74,37 +74,3 @@ def compare_all_rooms(rooms, guests):
         })
 
     return results
-
-
-if __name__ == "__main__":
-    from datetime import date
-
-    from processing.match_guests import merge_invoices_per_room
-
-    # Same values as after validate_invoices / validate_guests (real types)
-    invoices = [
-        {"room": "101", "surname": "BRUNNER", "persons": 1, "city_tax": 4.20},
-        {"room": "214", "surname": "MÜLLER", "persons": 1, "city_tax": 4.20},
-        {"room": "305", "surname": "MÜLLER", "persons": 1, "city_tax": 4.20},
-        {"room": "410", "surname": "HUBER", "persons": 1, "city_tax": 4.20},
-        {"room": "502", "surname": "KELLER", "persons": 1, "city_tax": 4.20},
-        {"room": "603", "surname": "FREI", "persons": 1, "city_tax": 4.20},
-        {"room": "220", "surname": "** SCHMID", "persons": 1, "city_tax": 4.20},
-        {"room": "220", "surname": "SCHMID", "persons": 1, "city_tax": 4.20},
-    ]
-    oct8 = date(2026, 10, 8)
-    oct9 = date(2026, 10, 9)
-    guests = [
-        {"surname": "Schmid", "arrival": oct8, "departure": oct9, "stay_amount": 8.40},
-        {"surname": "Brunner", "arrival": oct8, "departure": oct9, "stay_amount": 8.40},
-        # Test 7: same day, validate_guests would refuse it, compare_all_rooms must not stop
-        {"surname": "Keller", "arrival": oct8, "departure": oct8, "stay_amount": 4.20},
-        {"surname": "Müller", "arrival": oct8, "departure": oct9, "stay_amount": 4.20},
-        {"surname": "Weber", "arrival": oct8, "departure": oct9, "stay_amount": 4.20},
-        {"surname": "Huber", "arrival": oct8, "departure": oct9, "stay_amount": 4.20},
-    ]
-
-    rooms = merge_invoices_per_room(invoices)
-
-    for line in compare_all_rooms(rooms, guests):
-        print("Room", line["room"], line["surname"], "->", line["status"])
