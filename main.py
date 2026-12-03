@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from config import BSCT_NEW_NAMES, CSV_FOLDER, INPUT_FOLDER, MORPHE_NEW_NAMES
+from config import CSV_FOLDER, INPUT_FOLDER
 from input_data.load_files import load_both_lists
 from input_data.select_night import ask_check_night, keep_guests_staying
 from input_data.validate_data import validate_guests, validate_invoices
@@ -8,7 +8,6 @@ from output.save_report import save_report
 from output.show_report import show_report
 from processing.compare_tax import compare_all_rooms
 from processing.match_guests import merge_invoices_per_room
-from processing.rename_columns import rename_columns
 
 INPUT_DIR = Path(INPUT_FOLDER)
 OUTPUT_DIR = Path(CSV_FOLDER)
@@ -63,12 +62,9 @@ def run_check():
     valid_invoices, invoice_flags = validate_invoices(morphe)
 
     night = ask_check_night(valid_guests)
-    staying = keep_guests_staying(valid_guests, night)
+    guests = keep_guests_staying(valid_guests, night)
 
-    guests = rename_columns(staying, BSCT_NEW_NAMES)
-    invoices = rename_columns(valid_invoices, MORPHE_NEW_NAMES)
-
-    rooms = merge_invoices_per_room(invoices)
+    rooms = merge_invoices_per_room(valid_invoices)
     results = compare_all_rooms(rooms, guests)
 
     # One night is checked, so the report gets the results of this night only

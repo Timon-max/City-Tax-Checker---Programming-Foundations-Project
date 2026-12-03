@@ -1,4 +1,4 @@
-# Translate the column names of the files into the names used in processing
+# Translate the column names of the files into the names used in the program
 
 
 def rename_columns(rows, new_names):

@@ -17,18 +17,22 @@ def normalise_surname(surname):
 
 
 def merge_invoices_per_room(invoices):
-    """Add up all invoices of the same room (guest and company invoice)."""
+    """Add up all invoices of the same room (guest and company invoice).
+
+    The invoices come from validate_invoices: persons is already an int
+    and city_tax a float.
+    """
     merged = {}
 
     for invoice in invoices:
         if invoice["room"] in merged:
-            merged[invoice["room"]]["city_tax"] += float(invoice["city_tax"])
-            merged[invoice["room"]]["persons"] += int(invoice["persons"])
+            merged[invoice["room"]]["city_tax"] += invoice["city_tax"]
+            merged[invoice["room"]]["persons"] += invoice["persons"]
         else:
             merged[invoice["room"]] = {
                 "surname": normalise_surname(invoice["surname"]),
-                "persons": int(invoice["persons"]),
-                "city_tax": float(invoice["city_tax"]),
+                "persons": invoice["persons"],
+                "city_tax": invoice["city_tax"],
             }
 
     return merged
@@ -66,9 +70,9 @@ def match_guests(guests, rooms):
 
 if __name__ == "__main__":
     invoices = [
-        {"room": "214", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
-        {"room": "305", "surname": "MÜLLER", "persons": "1", "city_tax": "4.20"},
-        {"room": "101", "surname": "BRUNNER", "persons": "1", "city_tax": "4.20"},
+        {"room": "214", "surname": "MÜLLER", "persons": 1, "city_tax": 4.20},
+        {"room": "305", "surname": "MÜLLER", "persons": 1, "city_tax": 4.20},
+        {"room": "101", "surname": "BRUNNER", "persons": 1, "city_tax": 4.20},
     ]      
     guests = [
         {"surname": "Müller", "first_name": "Peter"},

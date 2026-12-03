@@ -1,7 +1,9 @@
 # US-1: Load the two lists
 import csv
 from pathlib import Path
-from config import BSCT_COLUMNS, DATA_FOLDER, MORPHE_COLUMNS
+from config import (BSCT_COLUMNS, BSCT_NEW_NAMES, DATA_FOLDER, MORPHE_COLUMNS,
+                    MORPHE_NEW_NAMES)
+from input_data.rename_columns import rename_columns
 
 
 def find_csv_files(folder):
@@ -115,10 +117,12 @@ def load_both_lists():
 
     Returns (bsct, morphe). It only returns when both files are loaded,
     so the check never starts with one list missing.
+    The columns are renamed right away (Name -> surname, Anreise -> arrival,
+    ...), so the rest of the program only uses the names of config.py.
     """
-    bsct = load_list("BSCT", BSCT_COLUMNS)
+    bsct = rename_columns(load_list("BSCT", BSCT_COLUMNS), BSCT_NEW_NAMES)
     print(f"BSCT loaded: {len(bsct)} rows")
-    morphe = load_list("Morphe", MORPHE_COLUMNS)
+    morphe = rename_columns(load_list("Morphe", MORPHE_COLUMNS), MORPHE_NEW_NAMES)
     print(f"Morphe loaded: {len(morphe)} rows")
     return bsct, morphe
 

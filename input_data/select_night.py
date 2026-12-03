@@ -2,20 +2,24 @@
 
 from datetime import datetime, timedelta
 
+from config import DATE_FORMAT
+
 # Above this number of nights the list is too long, only the range is shown
 MAX_NIGHTS_LISTED = 31
 
 
 
 def count_guests_per_night(guests):
-    """Return {night: number of guests staying}, sorted by night."""
+    """Return {night: number of guests staying}, sorted by night.
+
+    The guests come from validate_guests, so arrival and departure are dates.
+    """
     counts = {}
 
     for guest in guests:
-        night = datetime.strptime(guest["Anreise"], "%d.%m.%Y").date()
-        departure = datetime.strptime(guest["Abreise"], "%d.%m.%Y").date()
+        night = guest["arrival"]
         # Every night from arrival to the night before departure
-        while night < departure:
+        while night < guest["departure"]:
             if night in counts:
                 counts[night] += 1
             else:
@@ -77,7 +81,7 @@ def ask_check_night(guests=()):
         try:
             # strptime turns the text into a date and raises a ValueError
             # if it is not a real date (for example 31.09.2026)
-            return datetime.strptime(text, "%d.%m.%Y").date()
+            return datetime.strptime(text, DATE_FORMAT).date()
         except ValueError:
             print(f"{text} is not a valid date")
 
@@ -90,21 +94,20 @@ def keep_guests_staying(guests, night):
     """
     staying = []
     for guest in guests:
-        # The dates in the file are text, so convert them to compare them
-        arrival = datetime.strptime(guest["Anreise"], "%d.%m.%Y").date()
-        departure = datetime.strptime(guest["Abreise"], "%d.%m.%Y").date()
-        if arrival <= night < departure:
+        if guest["arrival"] <= night < guest["departure"]:
             staying.append(guest)
     return staying
 
 
-# Quick manual test: python input_data/select_night.py
+# Quick manual test: python -m input_data.select_night
 if __name__ == "__main__":
+    from datetime import date
+
     guests = [
-        {"Name": "BRUNNER", "Anreise": "26.09.2026", "Abreise": "28.09.2026"},
-        {"Name": "ZANETTI", "Anreise": "24.09.2026", "Abreise": "26.09.2026"},
+        {"surname": "BRUNNER", "arrival": date(2026, 9, 26), "departure": date(2026, 9, 28)},
+        {"surname": "ZANETTI", "arrival": date(2026, 9, 24), "departure": date(2026, 9, 26)},
     ]
     night = ask_check_night(guests)
     staying = keep_guests_staying(guests, night)
     for guest in staying:
-        print(guest["Name"])
+        print(guest["surname"])

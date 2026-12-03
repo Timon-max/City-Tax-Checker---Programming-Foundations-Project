@@ -2,6 +2,8 @@
 
 CITY_TAX_RATE = 4.20  # CHF per taxable person per night (rate to confirm)
 
+DATE_FORMAT = "%d.%m.%Y"  # dates in the files and in the questions: 26.09.2026
+
 DATA_FOLDER = "data"
 INPUT_FOLDER = "data/input"
 CSV_FOLDER = "data/csv"
@@ -12,7 +14,8 @@ REPORTS_FOLDER = "reports"
 BSCT_COLUMNS = ["Name", "Anreise", "Abreise", "Betrag"]
 MORPHE_COLUMNS = ["Room:", "Nbp", "Name", "CITY TAX"]
 
-# Column name in the file -> name used in processing
+# Column name in the file -> name used in the rest of the program
+# (the columns are renamed right after loading, see input_data/load_files.py)
 BSCT_NEW_NAMES = {
     "Name": "surname",
     "Anreise": "arrival",
